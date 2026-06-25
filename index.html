@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Today's Roster — Store Manager View</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --green-800: #285c3e;
+    --green-700: #2f6b48;
+    --green-600: #3a7d56;
+    --green-100: #e7f0ea;
+    --green-50:  #f1f7f3;
+    --orange:    #e08a3c;
+    --red:       #d84d3e;
+    --text:      #1a2420;
+    --text-soft: #6b7670;
+    --surface:   #ffffff;
+    --line:      #e4e9e6;
+    --radius:    18px;
+    --radius-sm: 12px;
+    --shadow:    0 8px 30px rgba(31,77,51,0.10);
+    --font:      'Inter', system-ui, -apple-system, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body, html {
+    background: transparent !important;
+    margin: 0; padding: 0;
+    font-family: var(--font);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+  }
+  .widget { background: transparent; width: 100%; max-width: 480px; margin: 0 auto; padding: clamp(8px, 2vw, 14px); }
+  .card-shell { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+
+  .header { background: linear-gradient(135deg, var(--green-800) 0%, var(--green-700) 55%, #4d6e3f 100%); padding: clamp(18px, 5vw, 26px) clamp(18px, 5vw, 26px) 0; }
+  .header-row { display: flex; align-items: flex-start; gap: 16px; padding-bottom: clamp(16px, 4vw, 20px); }
+  .store-icon { flex: 0 0 auto; width: 56px; height: 56px; border-radius: 16px; background: rgba(255,255,255,0.16); display: grid; place-items: center; }
+  .store-icon svg { width: 30px; height: 30px; stroke: #fff; }
+  .greeting { color: rgba(255,255,255,0.82); font-size: clamp(0.95rem, 3.5vw, 1.05rem); font-weight: 500; margin: 2px 0 0; }
+  .title { color: #fff; font-size: clamp(1.6rem, 6.5vw, 1.9rem); font-weight: 800; margin: 2px 0 4px; letter-spacing: -0.5px; }
+  .subtitle { color: rgba(255,255,255,0.85); font-size: clamp(0.95rem, 3.6vw, 1.05rem); font-weight: 500; margin: 0; }
+
+  .summary { display: flex; gap: 10px; padding-bottom: clamp(16px, 4vw, 20px); flex-wrap: wrap; }
+  .pill { background: rgba(255,255,255,0.14); border-radius: 12px; padding: 8px 14px; display: flex; align-items: baseline; gap: 7px; }
+  .pill .num { color: #fff; font-size: 1.15rem; font-weight: 800; line-height: 1; }
+  .pill .lbl { color: rgba(255,255,255,0.78); font-size: 0.78rem; font-weight: 600; }
+
+  .coverage-strip { display: flex; height: 8px; width: 100%; }
+  .coverage-strip span { display: block; height: 100%; }
+  .cov-ok { background: var(--orange); flex: 36; }
+  .cov-low { background: var(--red); flex: 28; }
+  .cov-full { background: var(--green-600); flex: 36; }
+
+  /* ---------- Tabs ---------- */
+  .tabs {
+    display: flex;
+    gap: 6px;
+    padding: clamp(12px, 3.5vw, 16px) clamp(16px, 4.5vw, 22px) 0;
+  }
+  .tab {
+    flex: 1;
+    border: none;
+    background: transparent;
+    font-family: var(--font);
+    font-size: clamp(0.85rem, 3.6vw, 0.95rem);
+    font-weight: 700;
+    color: var(--text-soft);
+    padding: 11px 6px 13px;
+    cursor: pointer;
+    border-radius: 12px 12px 0 0;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    min-height: 44px;
+    transition: color 0.18s ease, background 0.18s ease;
+  }
+  .tab:hover { color: var(--text); }
+  .tab .tab-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  .dot-morning { background: var(--orange); }
+  .dot-evening { background: #3c5e80; }
+  .dot-night { background: #6a4d88; }
+  .tab .tab-label { display: flex; align-items: center; gap: 7px; }
+  .tab .tab-count { font-size: 0.72rem; font-weight: 600; color: var(--text-soft); }
+  .tab[aria-selected="true"] { color: var(--text); background: var(--green-50); }
+  .tab[aria-selected="true"]::after {
+    content: "";
+    position: absolute;
+    left: 14px; right: 14px; bottom: 0;
+    height: 3px; border-radius: 3px;
+    background: var(--green-600);
+  }
+  .tab:focus-visible { outline: 3px solid rgba(58,125,86,0.4); outline-offset: -3px; }
+
+  /* ---------- Body ---------- */
+  .body { padding: clamp(16px, 4.5vw, 22px); }
+  .panel-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .panel-time { color: var(--text-soft); font-size: 0.92rem; font-weight: 600; }
+  .panel-count { flex: 0 0 auto; font-size: 0.8rem; font-weight: 700; color: var(--text-soft); background: var(--green-50); padding: 5px 11px; border-radius: 999px; }
+
+  .roster { display: flex; flex-direction: column; gap: 8px; }
+  .person { display: flex; align-items: center; gap: 13px; border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 11px 13px; background: #fff; }
+  .avatar { flex: 0 0 auto; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 1rem; letter-spacing: 0.3px; }
+  .person-info { flex: 1; min-width: 0; }
+  .person-name { font-size: 1.02rem; font-weight: 700; margin: 0 0 2px; letter-spacing: -0.2px; }
+  .person-meta { color: var(--text-soft); font-size: 0.88rem; font-weight: 500; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .person-time { flex: 0 0 auto; font-size: 0.85rem; font-weight: 600; color: var(--text-soft); text-align: right; white-space: nowrap; }
+
+  .empty { text-align: center; color: var(--text-soft); font-size: 0.95rem; padding: 28px 0 12px; }
+</style>
+</head>
+<body>
+  <div class="widget">
+    <div class="card-shell">
+      <header class="header">
+        <div class="header-row">
+          <div class="store-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v10a1 1 0 001 1h14a1 1 0 001-1V9"/>
+              <path d="M3 9h18"/><path d="M9 20v-6h6v6"/>
+            </svg>
+          </div>
+          <div>
+            <p class="greeting" id="greeting">Good morning</p>
+            <h1 class="title">Today's Roster</h1>
+            <p class="subtitle">Store #2841 &middot; <span id="today-date">Thu, Jun 5</span></p>
+          </div>
+        </div>
+        <div class="summary" id="summary"></div>
+        <div class="coverage-strip" aria-label="Store coverage by shift block">
+          <span class="cov-ok"></span><span class="cov-low"></span><span class="cov-full"></span>
+        </div>
+      </header>
+
+      <div class="tabs" role="tablist" aria-label="Shift blocks" id="tabs"></div>
+
+      <main class="body">
+        <div class="panel-meta" id="panel-meta"></div>
+        <div class="roster" id="roster" role="tabpanel"></div>
+      </main>
+    </div>
+  </div>
+<script>
+const BLOCKS = [
+  { key: "morning", label: "Morning", time: "6:00 AM \u2013 2:00 PM", dot: "dot-morning" },
+  { key: "evening", label: "Evening", time: "2:00 PM \u2013 10:00 PM", dot: "dot-evening" },
+  { key: "night",   label: "Night",   time: "10:00 PM \u2013 6:00 AM", dot: "dot-night" },
+];
+const ROSTER = [
+  { id: "wd-1051", name: "Maria Santos",    role: "Front Register",           block: "morning", start: "6:00a", end: "2:00p" },
+  { id: "wd-1052", name: "Devon Clarke",    role: "Food Service \u2014 Hot Foods", block: "morning", start: "6:00a", end: "2:00p" },
+  { id: "wd-1053", name: "Priya Nair",      role: "Stocking \u2014 Aisle 4\u20139", block: "morning", start: "7:00a", end: "3:00p" },
+  { id: "wd-1054", name: "James Whitfield", role: "Front Register",           block: "morning", start: "8:00a", end: "4:00p" },
+  { id: "wd-1061", name: "Aisha Bello",     role: "Front Register",           block: "evening", start: "2:00p", end: "10:00p" },
+  { id: "wd-1062", name: "Tom\u00e1s Rivera", role: "Food Service \u2014 Hot Foods", block: "evening", start: "2:00p", end: "10:00p" },
+  { id: "wd-1063", name: "Grace Lin",       role: "Customer Service Desk",    block: "evening", start: "3:00p", end: "11:00p" },
+  { id: "wd-1071", name: "Marcus Bennett",  role: "Stocking \u2014 Aisle 1\u20133", block: "night",  start: "10:00p", end: "6:00a" },
+  { id: "wd-1072", name: "Hana Yusuf",      role: "Stocking \u2014 Aisle 10\u201314", block: "night", start: "10:00p", end: "6:00a" },
+];
+const AVATAR_COLORS = ["#2f6b48","#c9742a","#3c5e80","#6a4d88","#b53e30","#3a7d56","#4d6e3f","#8a5a2b"];
+function initials(name){ return name.split(" ").map(p=>p[0]).slice(0,2).join("").toUpperCase(); }
+function colorFor(id){ let h=0; for(const c of id) h=(h*31+c.charCodeAt(0))%AVATAR_COLORS.length; return AVATAR_COLORS[h]; }
+function setGreeting(){ const h=new Date().getHours(); document.getElementById("greeting").textContent = h<12?"Good morning":h<18?"Good afternoon":"Good evening"; }
+function countFor(key){ return ROSTER.filter(p=>p.block===key).length; }
+
+let activeBlock = "morning";
+
+function renderSummary(){
+  const total=ROSTER.length;
+  const blocksActive=BLOCKS.filter(b=>countFor(b.key)>0).length;
+  document.getElementById("summary").innerHTML =
+    '<div class="pill"><span class="num">'+total+'</span><span class="lbl">scheduled today</span></div>'+
+    '<div class="pill"><span class="num">'+blocksActive+'</span><span class="lbl">shift blocks</span></div>';
+}
+
+function renderTabs(){
+  const tabsEl=document.getElementById("tabs");
+  tabsEl.innerHTML = BLOCKS.map(b=>{
+    const sel = b.key===activeBlock;
+    return '<button class="tab" role="tab" id="tab-'+b.key+'" aria-controls="roster" aria-selected="'+sel+'" data-block="'+b.key+'">'+
+      '<span class="tab-label"><span class="tab-dot '+b.dot+'"></span>'+b.label+'</span>'+
+      '<span class="tab-count">'+countFor(b.key)+' on</span></button>';
+  }).join("");
+  tabsEl.querySelectorAll(".tab").forEach(btn=>{
+    btn.addEventListener("click", ()=>{ activeBlock=btn.dataset.block; renderTabs(); renderPanel(); });
+  });
+}
+
+function renderPanel(){
+  const block=BLOCKS.find(b=>b.key===activeBlock);
+  const people=ROSTER.filter(p=>p.block===activeBlock);
+  document.getElementById("panel-meta").innerHTML =
+    '<span class="panel-time">'+block.time+'</span><span class="panel-count">'+people.length+' on shift</span>';
+  const root=document.getElementById("roster");
+  root.setAttribute("aria-labelledby","tab-"+activeBlock);
+  if(people.length===0){ root.innerHTML='<p class="empty">No one scheduled for this block.</p>'; return; }
+  root.innerHTML = people.map(p=>
+    '<div class="person"><div class="avatar" style="background:'+colorFor(p.id)+'">'+initials(p.name)+'</div>'+
+    '<div class="person-info"><p class="person-name">'+p.name+'</p><p class="person-meta">'+p.role+'</p></div>'+
+    '<span class="person-time">'+p.start+' \u2013 '+p.end+'</span></div>'
+  ).join("");
+}
+
+setGreeting(); renderSummary(); renderTabs(); renderPanel();
+</script>
+</body>
+</html>
